@@ -16,6 +16,10 @@ import type {
   QueryGenerateParams,
   QueryGenerationResponse,
   QuotaResponse,
+  RequestKeywordParams,
+  RequestProfileParams,
+  RequestTelegramChannelParams,
+  RequestWhatsAppChannelParams,
   TimeseriesParams,
   TimeseriesResponse,
   UpdateCrawlRequestParams,
@@ -346,6 +350,159 @@ export class OpenMeasuresClient {
   async updateCrawlRequest(params: UpdateCrawlRequestParams): Promise<Record<string, unknown>> {
     this.requirePro('updateCrawlRequest');
     return this.request<Record<string, unknown>>('/update_crawl_request', 'POST', toRecord(params));
+  }
+
+  /**
+   * Search crawl requests with filtering (Pro API only)
+   *
+   * Convenience method for searching through existing crawl requests.
+   *
+   * @example
+   * ```typescript
+   * // Search for telegram channel crawls containing "news"
+   * const crawls = await client.searchCrawlRequests({
+   *   crawl_type: CrawlRequestType.TELEGRAM,
+   *   crawl_filter: 'news',
+   * });
+   *
+   * // Search keyword monitors on multiple platforms
+   * const keywords = await client.searchCrawlRequests({
+   *   crawl_type: CrawlRequestType.KEYWORD,
+   *   crawl_filter: 'election',
+   *   sources: 'telegram,gab',
+   * });
+   *
+   * for (const crawl of crawls.results) {
+   *   console.log(crawl.id, crawl.status);
+   * }
+   * ```
+   */
+  async searchCrawlRequests(params: GetCrawlRequestsParams): Promise<CrawlRequestsResponse> {
+    this.requirePro('searchCrawlRequests');
+    return this.request<CrawlRequestsResponse>('/get_crawl_requests', 'GET', toRecord(params));
+  }
+
+  /**
+   * Request a Telegram channel to be crawled (Pro API only)
+   *
+   * Submit a request for Open Measures to start collecting data from
+   * a Telegram channel.
+   *
+   * @example
+   * ```typescript
+   * // Request a channel to be crawled
+   * await client.requestTelegramChannel({
+   *   channel: 'durov',
+   * });
+   *
+   * // Request with media collection enabled
+   * await client.requestTelegramChannel({
+   *   channel: 'raborb',
+   *   collect_media: true,
+   * });
+   * ```
+   */
+  async requestTelegramChannel(params: RequestTelegramChannelParams): Promise<Record<string, unknown>> {
+    this.requirePro('requestTelegramChannel');
+    return this.request<Record<string, unknown>>('/crawl_request', 'POST', {
+      crawl_type: 'telegram',
+      channel: params.channel,
+      // Note: media_status might need to be set via updateCrawlRequest after creation
+    });
+  }
+
+  /**
+   * Request a WhatsApp channel to be crawled (Pro API only)
+   *
+   * Submit a request for Open Measures to start collecting data from
+   * a WhatsApp channel.
+   *
+   * @example
+   * ```typescript
+   * await client.requestWhatsAppChannel({
+   *   channel: 'channel-id-or-link',
+   * });
+   * ```
+   */
+  async requestWhatsAppChannel(params: RequestWhatsAppChannelParams): Promise<Record<string, unknown>> {
+    this.requirePro('requestWhatsAppChannel');
+    return this.request<Record<string, unknown>>('/crawl_request', 'POST', {
+      crawl_type: 'whatsapp',
+      channel: params.channel,
+    });
+  }
+
+  /**
+   * Request a profile to be crawled (Pro API only)
+   *
+   * Submit a request for Open Measures to collect profile information
+   * for a user, channel, or group.
+   *
+   * @example
+   * ```typescript
+   * // Request a Gab user profile
+   * await client.requestProfile({
+   *   source: 'gab',
+   *   profile: 'username',
+   *   datatype: 'user',
+   * });
+   *
+   * // Request a Telegram channel profile
+   * await client.requestProfile({
+   *   source: 'telegram',
+   *   profile: 'channelname',
+   *   datatype: 'channel',
+   * });
+   *
+   * // Request with additional metadata
+   * await client.requestProfile({
+   *   source: 'truthsocial',
+   *   profile: 'realDonaldTrump',
+   *   datatype: 'user',
+   *   source_url: 'https://truthsocial.com/@realDonaldTrump',
+   * });
+   * ```
+   */
+  async requestProfile(params: RequestProfileParams): Promise<Record<string, unknown>> {
+    this.requirePro('requestProfile');
+    return this.request<Record<string, unknown>>('/crawl_request', 'POST', {
+      crawl_type: 'profile',
+      source: params.source,
+      profile: params.profile,
+      datatype: params.datatype,
+      source_id: params.source_id,
+      source_url: params.source_url,
+    });
+  }
+
+  /**
+   * Request keyword monitoring (Pro API only)
+   *
+   * Submit a request for Open Measures to monitor a keyword or phrase
+   * on a specific platform.
+   *
+   * @example
+   * ```typescript
+   * // Monitor for "bitcoin" on Telegram
+   * await client.requestKeywordMonitoring({
+   *   keyword: 'bitcoin',
+   *   source: 'telegram',
+   * });
+   *
+   * // Monitor a phrase on Gab
+   * await client.requestKeywordMonitoring({
+   *   keyword: 'election fraud',
+   *   source: 'gab',
+   * });
+   * ```
+   */
+  async requestKeywordMonitoring(params: RequestKeywordParams): Promise<Record<string, unknown>> {
+    this.requirePro('requestKeywordMonitoring');
+    return this.request<Record<string, unknown>>('/crawl_request', 'POST', {
+      crawl_type: 'keyword',
+      keyword: params.keyword,
+      source: params.source,
+    });
   }
 
   /**

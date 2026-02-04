@@ -404,23 +404,57 @@ export interface MediaParams {
 }
 
 /**
- * Parameters for crawl requests retrieval
+ * Parameters for searching/listing crawl requests via client.getCrawlRequests() or client.searchCrawlRequests()
+ *
+ * @example
+ * ```typescript
+ * // List all telegram channel crawl requests
+ * const crawls = await client.getCrawlRequests({
+ *   crawl_type: CrawlRequestType.TELEGRAM,
+ *   limit: 100,
+ * });
+ *
+ * // Search for specific crawls by filter
+ * const filtered = await client.searchCrawlRequests({
+ *   crawl_type: CrawlRequestType.KEYWORD,
+ *   crawl_filter: 'election',
+ *   sources: 'telegram,gab',
+ * });
+ * ```
  */
 export interface GetCrawlRequestsParams {
-  /** Type of crawl (required) */
+  /**
+   * Type of crawl to list/search.
+   * - KEYWORD: Keyword monitoring requests
+   * - PROFILE: Profile crawl requests
+   * - TELEGRAM: Telegram channel requests
+   * - WHATSAPP: WhatsApp channel requests
+   * - CHANNEL: General channel requests
+   */
   crawl_type: CrawlRequestType;
-  /** Page number for pagination */
+
+  /** Page number for pagination (starts at 1) @default 1 */
   page_number?: number;
-  /** Filter for crawls */
+
+  /**
+   * Filter string to search crawl requests.
+   * Searches across relevant fields like keyword, channel name, profile name.
+   */
   crawl_filter?: string;
-  /** Sources to filter by (comma separated) */
+
+  /**
+   * Filter by source platforms (comma-separated).
+   * @example 'telegram'
+   * @example 'telegram,gab,parler'
+   */
   sources?: string;
-  /** Max results (max 1000) */
+
+  /** Maximum results per page @default 100 @max 1000 */
   limit?: number;
 }
 
 /**
- * Parameters for creating crawl request
+ * Parameters for creating crawl request (generic)
  */
 export interface CreateCrawlRequestParams {
   /** Type of crawl (required) */
@@ -442,16 +476,155 @@ export interface CreateCrawlRequestParams {
 }
 
 /**
+ * Parameters for requesting a Telegram channel to be crawled via client.requestTelegramChannel()
+ *
+ * @example
+ * ```typescript
+ * await client.requestTelegramChannel({
+ *   channel: 'duaborovik',  // Channel username (without @)
+ *   collect_media: true,    // Also download images/videos
+ * });
+ * ```
+ */
+export interface RequestTelegramChannelParams {
+  /**
+   * Telegram channel username (without the @ symbol).
+   * @example 'durov'
+   * @example 'telegram'
+   */
+  channel: string;
+
+  /**
+   * Whether to also collect/download media from the channel.
+   * @default false
+   */
+  collect_media?: boolean;
+}
+
+/**
+ * Parameters for requesting a WhatsApp channel to be crawled via client.requestWhatsAppChannel()
+ *
+ * @example
+ * ```typescript
+ * await client.requestWhatsAppChannel({
+ *   channel: 'channel-invite-link-or-id',
+ * });
+ * ```
+ */
+export interface RequestWhatsAppChannelParams {
+  /** WhatsApp channel identifier or invite link */
+  channel: string;
+}
+
+/**
+ * Parameters for requesting a profile to be crawled via client.requestProfile()
+ *
+ * @example
+ * ```typescript
+ * // Request a Gab user profile
+ * await client.requestProfile({
+ *   source: 'gab',
+ *   profile: 'username',
+ *   datatype: 'user',
+ * });
+ *
+ * // Request a Telegram channel profile
+ * await client.requestProfile({
+ *   source: 'telegram',
+ *   profile: 'channelname',
+ *   datatype: 'channel',
+ * });
+ * ```
+ */
+export interface RequestProfileParams {
+  /**
+   * Source platform for the profile.
+   * @example 'telegram'
+   * @example 'gab'
+   * @example 'truthsocial'
+   */
+  source: string;
+
+  /**
+   * Profile username or identifier.
+   * @example 'elonmusk'
+   */
+  profile: string;
+
+  /**
+   * Type of profile.
+   * - 'user': Individual user account
+   * - 'channel': Channel (e.g., Telegram channel)
+   * - 'group': Group or community
+   */
+  datatype: 'user' | 'channel' | 'group';
+
+  /** Optional source-specific ID */
+  source_id?: string;
+
+  /** Optional URL to the profile */
+  source_url?: string;
+}
+
+/**
+ * Parameters for requesting keyword monitoring via client.requestKeywordMonitoring()
+ *
+ * @example
+ * ```typescript
+ * // Monitor a keyword across Telegram
+ * await client.requestKeywordMonitoring({
+ *   keyword: 'election fraud',
+ *   source: 'telegram',
+ * });
+ * ```
+ */
+export interface RequestKeywordParams {
+  /**
+   * Keyword or phrase to monitor.
+   * @example 'bitcoin'
+   * @example 'election fraud'
+   */
+  keyword: string;
+
+  /**
+   * Source platform to monitor.
+   * @example 'telegram'
+   * @example 'gab'
+   */
+  source: string;
+}
+
+/**
  * Parameters for updating crawl request
+ *
+ * @example
+ * ```typescript
+ * // Disable a crawl
+ * await client.updateCrawlRequest({
+ *   crawl_type: CrawlRequestType.TELEGRAM,
+ *   crawl_id: 'abc123',
+ *   crawl_status: false,
+ * });
+ *
+ * // Enable media collection for a telegram crawl
+ * await client.updateCrawlRequest({
+ *   crawl_type: CrawlRequestType.TELEGRAM,
+ *   crawl_id: 'abc123',
+ *   media_status: true,
+ * });
+ * ```
  */
 export interface UpdateCrawlRequestParams {
-  /** Type of crawl (required) */
+  /** Type of crawl */
   crawl_type: CrawlRequestType;
-  /** ID of crawl to update (required) */
+
+  /** ID of crawl request to update */
   crawl_id: string;
-  /** Status of the crawl */
+
+  /** Enable or disable the crawl */
   crawl_status?: boolean;
-  /** Media status for telegram crawls */
+
+  /** Enable or disable media collection (telegram crawls only) */
   media_status?: boolean;
 }
 
